@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Product } from '../../shared/api/types';
-import { formatMoney } from '../../shared/lib/money';
+import { formatMoney, formatTaxRate } from '../../shared/lib/money';
 import styles from './ProductCard.module.css';
 import { StockBadge } from './StockBadge';
 
@@ -20,7 +20,10 @@ export const ProductCard = ({ product, priority = false }: { product: Product; p
       </div>
       <div className={styles.body}>
         <h2 className={styles.name}>{product.name}</h2>
-        <p className={styles.price}>{formatMoney(product.priceInCents, product.currency)}</p>
+        <p className={styles.price}>{formatMoney(product.priceWithTaxInCents, product.currency)}</p>
+        <p className={styles.tax}>
+          Incluye IVA {formatTaxRate(product.taxRateBasisPoints)}: {formatMoney(product.taxInCents, product.currency)}
+        </p>
         <StockBadge stock={product.stock} />
       </div>
     </Link>

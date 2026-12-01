@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/store';
-import { formatMoney } from '../../shared/lib/money';
+import { formatMoney, formatTaxRate } from '../../shared/lib/money';
 import { Alert } from '../../shared/ui/Alert';
 import { Button } from '../../shared/ui/Button';
 import { Spinner } from '../../shared/ui/Spinner';
@@ -77,7 +77,13 @@ export const ProductPage = () => {
             <h1 className={styles.name}>{product.name}</h1>
             <StockBadge stock={product.stock} />
           </div>
-          <p className={styles.price}>{formatMoney(product.priceInCents, product.currency)}</p>
+          <div>
+            <p className={styles.price}>{formatMoney(product.priceWithTaxInCents, product.currency)}</p>
+            <p className={styles.tax}>
+              {formatMoney(product.priceInCents, product.currency)} + IVA {formatTaxRate(product.taxRateBasisPoints)}{' '}
+              ({formatMoney(product.taxInCents, product.currency)})
+            </p>
+          </div>
           <p className={styles.description}>{product.description}</p>
 
           <div className={styles.purchase}>

@@ -15,6 +15,9 @@ describe('CatalogPage', () => {
     expect(screen.getByRole('region', { name: 'Productos' })).toHaveAttribute('aria-busy', 'true');
     expect(await screen.findByRole('heading', { name: 'Aire Runner' })).toBeInTheDocument();
     expect(screen.getByText('5 disponibles')).toBeInTheDocument();
+    // Precio con IVA y el valor del impuesto discriminado
+    expect(screen.getAllByText('$ 463.981')).toHaveLength(2);
+    expect(screen.getAllByText('Incluye IVA 19%: $ 74.081')).toHaveLength(2);
     expect(screen.getByText('Agotado')).toBeInTheDocument();
     // Las dos primeras imágenes cargan de inmediato (above the fold), el resto diferido
     expect(screen.getByAltText('Aire Runner')).toHaveAttribute('loading', 'eager');
@@ -52,6 +55,8 @@ describe('ProductPage', () => {
     ]);
     const { user, store } = renderPage();
     expect(await screen.findByRole('heading', { name: 'Aire Runner' })).toBeInTheDocument();
+    expect(screen.getByText('$ 463.981')).toBeInTheDocument();
+    expect(screen.getByText('$ 389.900 + IVA 19% ($ 74.081)')).toBeInTheDocument();
 
     const increase = screen.getByRole('button', { name: 'Aumentar cantidad' });
     await user.click(increase);
