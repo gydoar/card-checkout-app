@@ -42,6 +42,7 @@ describe('HttpPaymentGatewayAdapter', () => {
       const result = await adapter.createCardPayment({
         reference: 'REF-1',
         amountInCents: 5000,
+        vatInCents: 798,
         currency: 'COP',
         customerEmail: 'a@b.co',
         cardToken: 'tok_1',
@@ -66,6 +67,24 @@ describe('HttpPaymentGatewayAdapter', () => {
       expect(body.signature).toBe(sha256('REF-15000COPintegrity_secret'));
       expect(body.payment_method).toEqual({ type: 'CARD', token: 'tok_1', installments: 2 });
       expect(body.accept_personal_auth).toBe('pda');
+      // El IVA va discriminado; el monto firmado sigue siendo el total (IVA incluido)
+      expect(body.taxes).toEqual([{ type: 'VAT', amount_in_cents: 798 }]);
+    });
+
+    it('no envía la lista de impuestos si el IVA es 0 (producto exento)', async () => {
+      const fetchFn = jest.fn().mockResolvedValue(jsonResponse(201, { data: rawTransaction }));
+      await new HttpPaymentGatewayAdapter(config, fetchFn).createCardPayment({
+        reference: 'REF-1',
+        amountInCents: 5000,
+        vatInCents: 0,
+        currency: 'COP',
+        customerEmail: 'a@b.co',
+        cardToken: 'tok_1',
+        installments: 1,
+        acceptanceToken: 'acc',
+        personalDataAuthToken: 'pda',
+      });
+      expect(JSON.parse(fetchFn.mock.calls[0][1].body)).not.toHaveProperty('taxes');
     });
 
     it('traduce un 422 en un mensaje entendible con los campos rechazados', async () => {
