@@ -43,9 +43,9 @@
 
 | Paso | Pantalla | Qué ocurre |
 |------|----------|------------|
-| 1 | **Producto** | Catálogo y detalle con precio, descripción y **unidades disponibles** en vivo. |
+| 1 | **Producto** | Catálogo y detalle con precio **IVA incluido** (19 % discriminado), descripción y **unidades disponibles** en vivo. |
 | 2 | **Tarjeta + entrega** (modal) | Validación en tiempo real (Luhn, vencimiento, CVC), **detección de VISA / Mastercard** con logo, tarjeta 3D que gira al escribir el CVC, y datos de envío. La tarjeta se **tokeniza directamente con la pasarela**. |
-| 3 | **Resumen** (backdrop de Material) | Producto + **tarifa base** + **envío** = total, método de pago (•••• 4242) y aceptación de términos. |
+| 3 | **Resumen** (backdrop de Material) | Producto + **IVA 19 %** + **tarifa base** + **envío** = total, método de pago (•••• 4242) y aceptación de términos. |
 | 4 | **Estado final** | El backend crea la transacción en **PENDING**, cobra, consulta el resultado, **asigna la entrega** y **actualiza el stock**. |
 | 5 | **Producto** | Regreso automático (o con un botón) al producto con el stock ya actualizado. |
 
@@ -56,6 +56,7 @@
 ## ✨ Decisiones que marcan la diferencia
 
 - 🔐 **El número de tarjeta nunca toca el backend.** El navegador tokeniza la tarjeta con la llave pública y el servidor solo recibe `tok_…`. Tampoco llega a Redux: la tokenización ocurre fuera del store, para que no aparezca ni en el historial de acciones de DevTools. ([ADR 002](docs/adr/002-tokenizacion-en-el-navegador.md))
+- 🧾 **IVA trazable de punta a punta.** Tasa por producto en la BD, IVA congelado en cada transacción (con un `CHECK` que exige que el total cuadre) y enviado a la pasarela como impuesto `VAT` discriminado. ([ADR 007](docs/adr/007-iva-por-producto.md))
 - 🧮 **El monto se calcula siempre en el servidor.** Si el cliente envía un campo `totalInCents`, la API responde 400. Además, si la pasarela confirma un monto o una referencia distinta, la transacción queda en `ERROR` y no se asigna el producto.
 - 🔁 **Cero cobros dobles.** Una `Idempotency-Key` por intento de pago cubre el doble clic, los reintentos de red y el refresh a mitad del pago. ([ADR 004](docs/adr/004-idempotencia-polling-y-webhook.md))
 - 📦 **Stock sin sobreventa.** La reserva se hace con un `UPDATE … WHERE stock >= q` atómico, dentro de una transacción SQL. Está probado con 10 compras concurrentes sobre 5 unidades: ganan exactamente 5. ([ADR 003](docs/adr/003-reserva-atomica-de-stock.md))
@@ -191,7 +192,7 @@ sequenceDiagram
   U->>F: tarjeta + datos de entrega
   F->>G: POST /tokens/cards (llave pública)
   G-->>F: tok_… (el PAN nunca va al backend)
-  F->>F: Resumen: producto + tarifa base + envío
+  F->>F: Resumen: producto + IVA + tarifa base + envío
   U->>F: Pagar
   F->>B: POST /transactions + Idempotency-Key
   rect rgb(240,240,240)
@@ -230,7 +231,8 @@ erDiagram
     varchar sku UK
     varchar name
     text description
-    bigint price_in_cents "CHECK > 0"
+    bigint price_in_cents "CHECK > 0, antes de IVA"
+    int tax_rate_bps "1900 = IVA 19%"
     char currency
     int stock "CHECK >= 0"
     varchar image_url
@@ -248,9 +250,11 @@ erDiagram
     uuid customer_id FK
     int quantity "CHECK > 0"
     bigint product_amount_in_cents
+    int tax_rate_bps "foto de la tasa"
+    bigint tax_in_cents "IVA cobrado"
     bigint base_fee_in_cents
     bigint delivery_fee_in_cents
-    bigint total_in_cents
+    bigint total_in_cents "CHECK = suma del desglose"
     varchar status "PENDING|APPROVED|DECLINED|VOIDED|ERROR"
     varchar status_message
     varchar gateway_transaction_id
@@ -337,8 +341,9 @@ Location: /api/v1/transactions/0b6c…
 {
   "id": "0b6c…", "reference": "CCA-MBX2K9Q1-4F9A1C2B7D3E5F60", "status": "PENDING",
   "quantity": 1, "product": { "id": "…", "name": "Aire Runner", "imageUrl": "…" },
-  "amounts": { "productAmountInCents": 38990000, "baseFeeInCents": 300000,
-               "deliveryFeeInCents": 1000000, "totalInCents": 40290000, "currency": "COP" },
+  "amounts": { "productAmountInCents": 38990000, "taxRateBasisPoints": 1900, "taxInCents": 7408100,
+               "baseFeeInCents": 300000, "deliveryFeeInCents": 1000000, "totalInCents": 47698100,
+               "currency": "COP" },
   "payment": { "method": "CARD", "brand": "VISA", "lastFour": "4242" },
   "customer": { "email": "an*******@example.com" },
   "delivery": { "id": "…", "status": "PENDING", "city": "Medellín", "region": "Antioquia" }

@@ -131,6 +131,10 @@ export const PaymentStatusPage = () => {
             </dd>
           </div>
           <div>
+            <dt>IVA incluido</dt>
+            <dd>{money(transaction.amounts.taxInCents)}</dd>
+          </div>
+          <div>
             <dt>Total</dt>
             <dd>{money(transaction.amounts.totalInCents)}</dd>
           </div>

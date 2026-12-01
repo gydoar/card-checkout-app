@@ -1,4 +1,4 @@
-import { formatMoney } from './money';
+import { formatMoney, formatTaxRate } from './money';
 import { safeStorage } from './storage';
 import { uuidV4 } from './uuid';
 
@@ -8,6 +8,12 @@ describe('formatMoney', () => {
   it('convierte centavos a pesos sin decimales', () => {
     expect(formatMoney(389_900_00)).toMatch(/389\.900/);
     expect(formatMoney(100, 'USD')).toMatch(/1/);
+  });
+
+  it('formatTaxRate convierte puntos básicos a porcentaje', () => {
+    expect(formatTaxRate(1900)).toBe('19%');
+    expect(formatTaxRate(550)).toBe('5,5%');
+    expect(formatTaxRate(0)).toBe('0%');
   });
 });
 

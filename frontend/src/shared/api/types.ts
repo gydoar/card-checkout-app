@@ -5,7 +5,13 @@ export interface Product {
   sku: string;
   name: string;
   description: string;
+  /** Precio unitario ANTES de IVA */
   priceInCents: number;
+  /** Tasa de IVA en puntos básicos (1900 = 19 %) */
+  taxRateBasisPoints: number;
+  /** IVA de una unidad, calculado por el backend */
+  taxInCents: number;
+  priceWithTaxInCents: number;
   currency: string;
   stock: number;
   maxUnitsPerOrder: number;
@@ -35,6 +41,8 @@ export interface TransactionView {
   product: { id: string; name: string; imageUrl: string };
   amounts: {
     productAmountInCents: number;
+    taxRateBasisPoints: number;
+    taxInCents: number;
     baseFeeInCents: number;
     deliveryFeeInCents: number;
     totalInCents: number;

@@ -83,6 +83,9 @@ export class HttpPaymentGatewayAdapter implements PaymentGateway {
       customer_email: request.customerEmail,
       reference: request.reference,
       payment_method: { type: 'CARD', token: request.cardToken, installments: request.installments },
+      // El IVA va INCLUIDO en amount_in_cents (y en la firma); aquí solo se discrimina.
+      // Un producto exento (IVA 0) no envía la lista de impuestos.
+      ...(request.vatInCents > 0 && { taxes: [{ type: 'VAT', amount_in_cents: request.vatInCents }] }),
     };
 
     return this.request<{ data: RawTransaction }>('/transactions', {

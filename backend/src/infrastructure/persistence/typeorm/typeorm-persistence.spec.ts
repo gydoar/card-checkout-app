@@ -38,7 +38,14 @@ describe('Persistencia TypeORM (PostgreSQL)', () => {
       productId,
       customerId: customer.id,
       quantity: 1,
-      amounts: { productAmountInCents: 389_900_00, baseFeeInCents: 3_000_00, deliveryFeeInCents: 10_000_00, totalInCents: 402_900_00 },
+      amounts: {
+        productAmountInCents: 389_900_00,
+        taxRateBasisPoints: 1900,
+        taxInCents: 74_081_00,
+        baseFeeInCents: 3_000_00,
+        deliveryFeeInCents: 10_000_00,
+        totalInCents: 476_981_00,
+      },
       currency: 'COP',
       status: TransactionStatus.PENDING,
       statusMessage: null,
@@ -62,6 +69,7 @@ describe('Persistencia TypeORM (PostgreSQL)', () => {
       const product = await repos.products.findById(productId);
       expect(product!.priceInCents).toBe(PRODUCT_SEEDS[0].priceInCents);
       expect(typeof product!.priceInCents).toBe('number');
+      expect(product!.taxRateBasisPoints).toBe(1900);
       expect(await repos.products.findById('00000000-0000-0000-0000-000000000000')).toBeNull();
     });
 
@@ -88,6 +96,21 @@ describe('Persistencia TypeORM (PostgreSQL)', () => {
     });
   });
 
+  describe('IVA', () => {
+    it('la BD rechaza un total que no cuadra con el desglose (producto + IVA + tarifas)', async () => {
+      const { id } = await newTransaction();
+      await expect(
+        db.dataSource.query('UPDATE transactions SET tax_in_cents = 0 WHERE id = $1', [id]),
+      ).rejects.toThrow(/chk_transactions_total_breakdown/);
+    });
+
+    it('la BD rechaza tasas de IVA fuera de 0 – 100 %', async () => {
+      await expect(
+        db.dataSource.query('UPDATE products SET tax_rate_bps = 10001 WHERE id = $1', [productId]),
+      ).rejects.toThrow();
+    });
+  });
+
   describe('clientes', () => {
     it('upsertByEmail crea y luego actualiza el mismo cliente', async () => {
       const first = await repos.customers.upsertByEmail({ email: 'luis@example.com', fullName: 'Luis', phone: '1' });
@@ -101,7 +124,7 @@ describe('Persistencia TypeORM (PostgreSQL)', () => {
   describe('transacciones y entregas', () => {
     it('crea, busca por id/referencia/llave y adjunta datos de la pasarela', async () => {
       const created = await newTransaction({ reference: 'REF-A', idempotencyKey: 'key-A' });
-      expect(created.amounts.totalInCents).toBe(402_900_00);
+      expect(created.amounts).toMatchObject({ taxRateBasisPoints: 1900, taxInCents: 74_081_00, totalInCents: 476_981_00 });
       expect(await repos.transactions.findById(created.id)).toMatchObject({ reference: 'REF-A' });
       expect(await repos.transactions.findByReference('REF-A')).toMatchObject({ id: created.id });
       expect(await repos.transactions.findByIdempotencyKey('key-A')).toMatchObject({ id: created.id });

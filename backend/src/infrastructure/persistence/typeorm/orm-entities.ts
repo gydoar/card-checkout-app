@@ -39,6 +39,9 @@ export class ProductOrmEntity {
   @Column({ name: 'price_in_cents', type: 'bigint', transformer: bigintToNumber })
   priceInCents!: number;
 
+  @Column({ name: 'tax_rate_bps', type: 'integer' })
+  taxRateBasisPoints!: number;
+
   @Column({ type: 'char', length: 3 })
   currency!: string;
 
@@ -103,6 +106,12 @@ export class TransactionOrmEntity {
 
   @Column({ name: 'product_amount_in_cents', type: 'bigint', transformer: bigintToNumber })
   productAmountInCents!: number;
+
+  @Column({ name: 'tax_rate_bps', type: 'integer' })
+  taxRateBasisPoints!: number;
+
+  @Column({ name: 'tax_in_cents', type: 'bigint', transformer: bigintToNumber })
+  taxInCents!: number;
 
   @Column({ name: 'base_fee_in_cents', type: 'bigint', transformer: bigintToNumber })
   baseFeeInCents!: number;

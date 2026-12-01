@@ -2,6 +2,7 @@ import { CheckoutConfig } from '../../application/use-cases/catalog.use-cases';
 import { TransactionDetails } from '../../application/services/transaction-details.loader';
 import { Delivery } from '../../domain/delivery/delivery';
 import { MAX_UNITS_PER_ORDER, Product } from '../../domain/product/product';
+import { unitTaxInCents } from '../../domain/transaction/pricing';
 
 /**
  * Presentadores: deciden qué sale de la API. Principio de mínima exposición:
@@ -15,17 +16,27 @@ export const maskEmail = (email: string): string => {
   return `${visible}${'*'.repeat(Math.max(local.length - visible.length, 3))}@${domain}`;
 };
 
-export const presentProduct = (product: Product) => ({
-  id: product.id,
-  sku: product.sku,
-  name: product.name,
-  description: product.description,
-  priceInCents: product.priceInCents,
-  currency: product.currency,
-  stock: product.stock,
-  maxUnitsPerOrder: Math.min(MAX_UNITS_PER_ORDER, product.stock),
-  imageUrl: product.imageUrl,
-});
+/**
+ * El IVA por unidad lo calcula el backend con la misma función que el cobro:
+ * el frontend solo muestra, nunca recalcula impuestos.
+ */
+export const presentProduct = (product: Product) => {
+  const taxInCents = unitTaxInCents(product.priceInCents, product.taxRateBasisPoints);
+  return {
+    id: product.id,
+    sku: product.sku,
+    name: product.name,
+    description: product.description,
+    priceInCents: product.priceInCents,
+    taxRateBasisPoints: product.taxRateBasisPoints,
+    taxInCents,
+    priceWithTaxInCents: product.priceInCents + taxInCents,
+    currency: product.currency,
+    stock: product.stock,
+    maxUnitsPerOrder: Math.min(MAX_UNITS_PER_ORDER, product.stock),
+    imageUrl: product.imageUrl,
+  };
+};
 
 export const presentDelivery = (delivery: Delivery) => ({
   id: delivery.id,

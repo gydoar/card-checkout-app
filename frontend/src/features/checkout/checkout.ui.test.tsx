@@ -159,7 +159,7 @@ describe('SummaryBackdrop (paso 3)', () => {
     delivery: filledDelivery,
   });
 
-  it('desglosa producto, tarifa base y envío; exige aceptar términos', async () => {
+  it('desglosa producto, IVA, tarifa base y envío; exige aceptar términos', async () => {
     mockFetch([
       route('GET', /checkout\/config/, { body: configFixture }),
       route('POST', /transactions$/, { status: 201, body: transactionFixture() }),
@@ -167,9 +167,13 @@ describe('SummaryBackdrop (paso 3)', () => {
     const { user } = renderWithProviders(<SummaryBackdrop product={product} />, { preloadedState: summaryState });
     const dialog = screen.getByRole('dialog', { name: 'Resumen de pago' });
     expect(within(dialog).getByText('$ 779.800')).toBeInTheDocument();
+    // IVA = IVA unitario del backend (74.081) × 2 unidades
+    expect(within(dialog).getByText('IVA 19%')).toBeInTheDocument();
+    expect(within(dialog).getByText('$ 148.162')).toBeInTheDocument();
     expect(within(dialog).getByText('$ 3.000')).toBeInTheDocument();
     expect(within(dialog).getByText('$ 10.000')).toBeInTheDocument();
-    expect(within(dialog).getByText('$ 792.800')).toBeInTheDocument();
+    expect(within(dialog).getByText('$ 940.962')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /^Pagar .*940\.962$/ })).toBeInTheDocument();
     expect(within(dialog).getByText('•••• 4444')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'reglamento de uso' })).toHaveAttribute('rel', 'noopener noreferrer');
 

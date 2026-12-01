@@ -56,7 +56,9 @@ describe('CreateTransactionUseCase', () => {
     const { transaction, delivery, customer } = result.value.details;
     expect(result.value.replayed).toBe(false);
     expect(transaction.status).toBe(TransactionStatus.PENDING);
-    expect(transaction.amounts.totalInCents).toBe(2 * 200_000_00 + 3_000_00 + 10_000_00);
+    // 2 × 200.000 + IVA 19 % (76.000) + tarifa base + envío
+    expect(transaction.amounts).toMatchObject({ taxRateBasisPoints: 1900, taxInCents: 76_000_00 });
+    expect(transaction.amounts.totalInCents).toBe(2 * 200_000_00 + 76_000_00 + 3_000_00 + 10_000_00);
     expect(transaction.gatewayTransactionId).toBe('gw-1');
     expect(transaction.cardLastFour).toBe('4242');
     expect(delivery.status).toBe(DeliveryStatus.PENDING);
@@ -65,6 +67,7 @@ describe('CreateTransactionUseCase', () => {
     expect(await stockOf()).toBe(1);
     expect(gateway.lastRequest).toMatchObject({
       amountInCents: transaction.amounts.totalInCents,
+      vatInCents: 76_000_00,
       reference: transaction.reference,
       cardToken: 'tok_1',
     });

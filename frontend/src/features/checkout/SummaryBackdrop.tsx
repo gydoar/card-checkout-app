@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/store';
 import { Product } from '../../shared/api/types';
-import { formatMoney } from '../../shared/lib/money';
+import { formatMoney, formatTaxRate } from '../../shared/lib/money';
 import { Alert } from '../../shared/ui/Alert';
 import { Backdrop } from '../../shared/ui/Backdrop';
 import { Button } from '../../shared/ui/Button';
@@ -12,8 +12,9 @@ import { closeCheckout, editDetails, payOrder } from './checkout.slice';
 import styles from './SummaryBackdrop.module.css';
 
 /**
- * Paso 3: resumen del pago (producto + tarifa base + envío) en un backdrop.
- * El total mostrado es informativo: el backend lo recalcula siempre.
+ * Paso 3: resumen del pago (producto + IVA + tarifa base + envío) en un backdrop.
+ * El total mostrado es informativo: el backend lo recalcula siempre. El IVA por unidad
+ * viene del backend y se multiplica por la cantidad, igual que en el cobro real.
  */
 export const SummaryBackdrop = ({ product }: { product: Product }) => {
   const dispatch = useAppDispatch();
@@ -32,7 +33,8 @@ export const SummaryBackdrop = ({ product }: { product: Product }) => {
   }
 
   const productAmount = product.priceInCents * quantity;
-  const total = productAmount + config.fees.baseFeeInCents + config.fees.deliveryFeeInCents;
+  const taxAmount = product.taxInCents * quantity;
+  const total = productAmount + taxAmount + config.fees.baseFeeInCents + config.fees.deliveryFeeInCents;
   const money = (cents: number) => formatMoney(cents, product.currency);
 
   const pay = async () => {
@@ -59,8 +61,12 @@ export const SummaryBackdrop = ({ product }: { product: Product }) => {
 
         <dl className={styles.lines}>
           <div className={styles.line}>
-            <dt>Producto</dt>
+            <dt>Producto (sin IVA)</dt>
             <dd>{money(productAmount)}</dd>
+          </div>
+          <div className={styles.line}>
+            <dt>IVA {formatTaxRate(product.taxRateBasisPoints)}</dt>
+            <dd>{money(taxAmount)}</dd>
           </div>
           <div className={styles.line}>
             <dt>Tarifa base</dt>

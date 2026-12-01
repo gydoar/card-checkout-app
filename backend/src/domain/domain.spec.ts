@@ -1,6 +1,6 @@
 import { domainError, DomainErrorCode } from './errors/domain-error';
 import { isValidQuantity, MAX_UNITS_PER_ORDER } from './product/product';
-import { calculateCheckoutAmounts } from './transaction/pricing';
+import { calculateCheckoutAmounts, COLOMBIA_VAT_RATE_BASIS_POINTS, unitTaxInCents } from './transaction/pricing';
 import {
   generateReference,
   isFinalStatus,
@@ -10,14 +10,30 @@ import {
 
 describe('Dominio', () => {
   describe('calculateCheckoutAmounts', () => {
-    it('suma producto x cantidad + tarifa base + envío', () => {
-      const amounts = calculateCheckoutAmounts(100_00, 3, { baseFeeInCents: 5_00, deliveryFeeInCents: 10_00 });
+    const fees = { baseFeeInCents: 5_00, deliveryFeeInCents: 10_00 };
+
+    it('suma producto x cantidad + IVA 19 % del producto + tarifa base + envío', () => {
+      const amounts = calculateCheckoutAmounts(100_00, 3, COLOMBIA_VAT_RATE_BASIS_POINTS, fees);
       expect(amounts).toEqual({
         productAmountInCents: 300_00,
+        taxRateBasisPoints: 1900,
+        taxInCents: 57_00,
         baseFeeInCents: 5_00,
         deliveryFeeInCents: 10_00,
-        totalInCents: 315_00,
+        totalInCents: 372_00,
       });
+    });
+
+    it('un producto exento (tasa 0) no suma IVA', () => {
+      const amounts = calculateCheckoutAmounts(100_00, 2, 0, fees);
+      expect(amounts.taxInCents).toBe(0);
+      expect(amounts.totalInCents).toBe(215_00);
+    });
+
+    it('el IVA de la orden es el IVA unitario redondeado × cantidad (catálogo y cobro coinciden)', () => {
+      // 19 % de 333 centavos = 63,27 -> 63 por unidad; 3 unidades = 189 (no round(999 × 0,19) = 190)
+      expect(unitTaxInCents(333, 1900)).toBe(63);
+      expect(calculateCheckoutAmounts(333, 3, 1900, fees).taxInCents).toBe(189);
     });
   });
 
