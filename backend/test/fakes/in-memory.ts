@@ -34,6 +34,7 @@ export const buildProduct = (overrides: Partial<Product> = {}): Product => ({
   name: 'Zapatilla',
   description: 'Descripción',
   priceInCents: 100_000_00,
+  taxRateBasisPoints: 1900,
   currency: 'COP',
   stock: 10,
   imageUrl: '/img.webp',

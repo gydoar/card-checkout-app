@@ -23,7 +23,10 @@ export interface GatewayClientConfig {
 
 export interface CardPaymentRequest {
   readonly reference: string;
+  /** Total a cobrar, IVA incluido */
   readonly amountInCents: number;
+  /** Porción del total que corresponde a IVA (se reporta a la pasarela para facturación/conciliación) */
+  readonly vatInCents: number;
   readonly currency: string;
   readonly customerEmail: string;
   /** Token de la tarjeta generado en el navegador. El PAN nunca llega a este backend. */

@@ -140,7 +140,15 @@ describe('API HTTP (e2e con adaptadores en memoria)', () => {
   describe('productos', () => {
     it('GET /products lista con stock y máximo por pedido', async () => {
       const { body } = await request(app.getHttpServer()).get('/api/v1/products').expect(200);
-      expect(body.data[0]).toMatchObject({ id: product.id, stock: 2, maxUnitsPerOrder: 2, priceInCents: 100_000_00 });
+      expect(body.data[0]).toMatchObject({
+        id: product.id,
+        stock: 2,
+        maxUnitsPerOrder: 2,
+        priceInCents: 100_000_00,
+        taxRateBasisPoints: 1900,
+        taxInCents: 19_000_00,
+        priceWithTaxInCents: 119_000_00,
+      });
     });
 
     it('GET /products/:id valida UUID (400) y responde 404 con código de dominio', async () => {
@@ -172,7 +180,7 @@ describe('API HTTP (e2e con adaptadores en memoria)', () => {
       expect(response.body).toMatchObject({
         status: TransactionStatus.PENDING,
         quantity: 1,
-        amounts: { totalInCents: 113_000_00, currency: 'COP' },
+        amounts: { productAmountInCents: 100_000_00, taxInCents: 19_000_00, totalInCents: 132_000_00, currency: 'COP' },
         payment: { brand: 'VISA', lastFour: '4242' },
         customer: { email: 'an*******@example.com' },
         delivery: { status: 'PENDING', city: 'Medellín' },

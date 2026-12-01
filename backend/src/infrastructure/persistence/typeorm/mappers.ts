@@ -12,6 +12,7 @@ export const toProduct = (row: ProductOrmEntity): Product => ({
   name: row.name,
   description: row.description,
   priceInCents: row.priceInCents,
+  taxRateBasisPoints: row.taxRateBasisPoints,
   currency: row.currency,
   stock: row.stock,
   imageUrl: row.imageUrl,
@@ -32,6 +33,8 @@ export const toTransaction = (row: TransactionOrmEntity): Transaction => ({
   quantity: row.quantity,
   amounts: {
     productAmountInCents: row.productAmountInCents,
+    taxRateBasisPoints: row.taxRateBasisPoints,
+    taxInCents: row.taxInCents,
     baseFeeInCents: row.baseFeeInCents,
     deliveryFeeInCents: row.deliveryFeeInCents,
     totalInCents: row.totalInCents,

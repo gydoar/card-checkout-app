@@ -8,15 +8,25 @@ import { PRODUCT_SEEDS, ProductSeed } from './products.seed-data';
 export const seedProducts = async (dataSource: DataSource, seeds: readonly ProductSeed[] = PRODUCT_SEEDS) => {
   for (const seed of seeds) {
     await dataSource.query(
-      `INSERT INTO products (sku, name, description, price_in_cents, currency, stock, image_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO products (sku, name, description, price_in_cents, tax_rate_bps, currency, stock, image_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (sku) DO UPDATE SET
          name = EXCLUDED.name,
          description = EXCLUDED.description,
          price_in_cents = EXCLUDED.price_in_cents,
+         tax_rate_bps = EXCLUDED.tax_rate_bps,
          image_url = EXCLUDED.image_url,
          updated_at = now()`,
-      [seed.sku, seed.name, seed.description, seed.priceInCents, seed.currency, seed.stock, seed.imageUrl],
+      [
+        seed.sku,
+        seed.name,
+        seed.description,
+        seed.priceInCents,
+        seed.taxRateBasisPoints,
+        seed.currency,
+        seed.stock,
+        seed.imageUrl,
+      ],
     );
   }
   return seeds.length;

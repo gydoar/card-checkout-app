@@ -120,7 +120,12 @@ export class CreateTransactionUseCase {
             productId: product.id,
             customerId: customer.id,
             quantity: command.quantity,
-            amounts: calculateCheckoutAmounts(product.priceInCents, command.quantity, this.settings.fees),
+            amounts: calculateCheckoutAmounts(
+              product.priceInCents,
+              command.quantity,
+              product.taxRateBasisPoints,
+              this.settings.fees,
+            ),
             currency: this.settings.currency,
             status: TransactionStatus.PENDING,
             statusMessage: null,
@@ -155,6 +160,7 @@ export class CreateTransactionUseCase {
       .createCardPayment({
         reference: transaction.reference,
         amountInCents: transaction.amounts.totalInCents,
+        vatInCents: transaction.amounts.taxInCents,
         currency: transaction.currency,
         customerEmail: command.customer.email,
         ...command.payment,

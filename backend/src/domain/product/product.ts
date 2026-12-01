@@ -5,6 +5,8 @@ export interface Product {
   readonly description: string;
   /** Precio unitario en centavos para evitar errores de punto flotante */
   readonly priceInCents: number;
+  /** IVA del producto en puntos básicos (1900 = 19 %). Por producto: permite exentos o tarifas diferenciales. */
+  readonly taxRateBasisPoints: number;
   readonly currency: string;
   readonly stock: number;
   readonly imageUrl: string;
